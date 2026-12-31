@@ -385,12 +385,13 @@ def make_density_matrix(
                                                   cfg.mcmc.adapt_frequency,
                                                   rprime_pmove,
                                                   state.pmove)
-    return DensityState(t=state.t+1,
-                        positions=rprime_data.positions,  # pyrefly: ignore[unbound-name]
-                        probabilities=rprime_probs,  # pyrefly: ignore[unbound-name]
-                        move_width=move_width,  # pyrefly: ignore[unbound-name]
-                        pmove=pmoves,  # pyrefly: ignore[unbound-name]
-                        mo_coeff=state.mo_coeff)
+      state = DensityState(t=state.t+1,
+                           positions=rprime_data.positions,
+                           probabilities=rprime_probs,
+                           move_width=move_width,
+                           pmove=pmoves,
+                           mo_coeff=state.mo_coeff)
+    return state
 
   def density_estimator(
       params: networks.ParamTree,
