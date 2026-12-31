@@ -253,7 +253,9 @@ def get_rho(
     probs = probs.reshape(-1, nstates)
     phi_j = phi_j.reshape(-1, nstates, phi_j.shape[-1])
 
-  norb = phi_j.shape[-1] // len(idx)  # number of orbitals per spin
+  # Number of orbitals per spin. phi_j has the orbitals of both spins, even if
+  # there are no spin-down electrons.
+  norb = phi_j.shape[-1] // 2
 
   for spin, i in enumerate(idx):
     sampled_pos = pos.at[..., dim*i:dim*(i+1)].set(rj_pos)
@@ -286,7 +288,7 @@ def get_rho(
       numer_ = numer[:, None, None] * phi_i_ * phi_j_
 
       frac = jnp.linalg.solve(denom[:, None, None], numer_)
-      rho_mat = jnp.mean(frac, axis=0) * nspins[spin] * (2 // len(idx))
+      rho_mat = jnp.mean(frac, axis=0) * nspins[spin]
     else:
       frac = numer_signs * denom_signs * jnp.exp(numer_logs - denom_logs)
       norm_frac = frac / probs
@@ -294,7 +296,7 @@ def get_rho(
           phi_j[:, None, spin*norb:(spin+1)*norb] *
           phi_i[:, spin*norb:(spin+1)*norb, None] *
           norm_frac[:, None, None],
-          axis=0) * nspins[spin] * (2 // len(idx))
+          axis=0) * nspins[spin]
 
     rho_mats.append(rho_mat)
 
