@@ -116,7 +116,23 @@ def make_kpoints(
   ordinals = sorted(range(-max_k, max_k+1), key=abs)
   ordinals = jnp.asarray(list(itertools.product(ordinals, repeat=ndim)))
 
-  kpoints = ordinals @ rec_lattice.T
+  # The primitive lattice vectors are the columns of lattice, so the reciprocal
+  # lattice vectors are the rows of rec_lattice.
+  kpoints = ordinals @ rec_lattice
+  k_norms = jnp.sort(jnp.linalg.norm(kpoints, axis=1))
+
+  # The i-th ordinal of k is k.a_i / (2 pi), so it is at most |k||a_i| / (2 pi).
+  # Extend the range if it does not contain all kpoints up to the cutoff, which
+  # happens for elongated cells.
+  k_cut = k_norms[min_kpoints - 1] * dk
+  a_max = jnp.max(jnp.linalg.norm(lattice, axis=0))
+  max_required = int(k_cut * a_max / (2 * jnp.pi))
+  if max_required > max_k:
+    ordinals = sorted(range(-max_required, max_required + 1), key=abs)
+    ordinals = jnp.asarray(list(itertools.product(ordinals, repeat=ndim)))
+    kpoints = ordinals @ rec_lattice
+    kpoints = kpoints[jnp.linalg.norm(kpoints, axis=1) <= k_cut]
+
   kpoints = jnp.asarray(sorted(kpoints, key=jnp.linalg.norm))
   k_norms = jnp.linalg.norm(kpoints, axis=1)
 
